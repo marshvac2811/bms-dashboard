@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+trend_log.db
+.venv/
+venv/
+*.db

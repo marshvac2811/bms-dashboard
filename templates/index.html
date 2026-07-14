@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMS Integration Cost Estimator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1B3A5C; --navy-light: #2C5580; --paper: #FAFAF7; --paper-line: #E4E0D6;
+    --amber: #E8823D; --steel: #6B7684; --green: #4A7C59; --red: #B5544A; --ink: #1C1F24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Inter', sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 40px 24px 60px; }
+  header { margin-bottom: 28px; border-bottom: 1px solid var(--paper-line); padding-bottom: 20px; }
+  header h1 { font-family: 'IBM Plex Sans', sans-serif; font-size: 24px; font-weight: 700; color: var(--navy); margin: 0 0 6px 0; }
+  header p { margin: 0; color: var(--steel); font-size: 13px; }
+  .badge-tool { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--navy); border: 1px solid var(--navy); padding: 2px 8px; margin-bottom: 10px; transform: rotate(-1deg); }
+
+  .panel {
+    position: relative; background: #fff; border: 1px solid var(--paper-line);
+    padding: 24px 26px; margin-bottom: 24px;
+    background-image: linear-gradient(var(--paper-line) 1px, transparent 1px), linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+    background-size: 24px 24px; background-position: -1px -1px;
+  }
+  .panel-corner { position: absolute; width: 9px; height: 9px; border-color: var(--navy); opacity: 0.55; }
+  .panel-corner.tl { top: -1px; left: -1px; border-top: 2px solid var(--navy); border-left: 2px solid var(--navy); }
+  .panel-corner.tr { top: -1px; right: -1px; border-top: 2px solid var(--navy); border-right: 2px solid var(--navy); }
+  .panel-corner.bl { bottom: -1px; left: -1px; border-bottom: 2px solid var(--navy); border-left: 2px solid var(--navy); }
+  .panel-corner.br { bottom: -1px; right: -1px; border-bottom: 2px solid var(--navy); border-right: 2px solid var(--navy); }
+  .panel h2 { font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--navy); margin: 0 0 4px 0; }
+  .panel .panel-sub { font-size: 11px; color: var(--steel); margin: 0 0 16px 0; }
+
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--steel); margin-bottom: 6px; font-weight: 600; }
+  .field input { width: 100%; padding: 9px 10px; border: 1px solid var(--paper-line); font-family: 'Inter', sans-serif; font-size: 13px; background: #fff; }
+  .field input:focus { outline: 2px solid var(--navy-light); outline-offset: 1px; border-color: var(--navy); }
+
+  .btn { display: inline-block; font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; font-weight: 600; padding: 11px 24px; background: var(--navy); color: #fff; border: none; cursor: pointer; }
+  .btn:hover { background: var(--navy-light); }
+
+  .error-banner { padding: 12px 18px; font-size: 13px; font-weight: 500; margin-bottom: 20px; border-left: 3px solid var(--red); background: #FBEEEC; color: #8A342A; }
+
+  .result-headline { text-align: center; padding: 20px 0 24px 0; border-bottom: 1px solid var(--paper-line); margin-bottom: 20px; }
+  .result-headline .cost { font-family: 'IBM Plex Mono', monospace; font-size: 38px; font-weight: 600; color: var(--navy); }
+  .result-headline .cost-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--steel); margin-top: 4px; }
+
+  table.breakdown { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.breakdown td { padding: 9px 4px; border-bottom: 1px solid var(--paper-line); }
+  table.breakdown td:first-child { color: var(--steel); }
+  table.breakdown td:last-child { text-align: right; font-family: 'IBM Plex Mono', monospace; font-weight: 500; color: var(--ink); }
+  table.breakdown tr.highlight td { font-weight: 700; color: var(--navy); }
+  table.breakdown tr.section-head td { padding-top: 18px; font-weight: 700; color: var(--navy); border-bottom: none; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .disclaimer { font-size: 12px; color: var(--steel); background: #FDF0E6; border-left: 3px solid var(--amber); padding: 12px 16px; margin-top: 20px; }
+  .disclaimer strong { color: #8A4E1F; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge-tool">BUDGETARY ESTIMATION TOOL</span>
+    <h1>BMS Integration Cost Estimator</h1>
+    <p>Derives point count, controller/panel sizing, and budgetary cost from equipment counts and your own cost assumptions.</p>
+  </header>
+
+  {% if error %}
+  <div class="error-banner">{{ error }}</div>
+  {% endif %}
+
+  <div class="panel">
+    <span class="panel-corner tl"></span><span class="panel-corner tr"></span>
+    <span class="panel-corner bl"></span><span class="panel-corner br"></span>
+    <h2>Equipment Count</h2>
+    <p class="panel-sub">Used to derive typical I/O point counts (planning-stage estimate)</p>
+    <form method="POST">
+      <div class="field-grid">
+        <div class="field"><label>AHU Count</label><input type="number" name="ahu_count" value="{{ form_values.ahu_count }}" placeholder="0"></div>
+        <div class="field"><label>Chiller Count</label><input type="number" name="chiller_count" value="{{ form_values.chiller_count }}" placeholder="0"></div>
+        <div class="field"><label>Pump Count</label><input type="number" name="pump_count" value="{{ form_values.pump_count }}" placeholder="0"></div>
+        <div class="field"><label>VFD Count</label><input type="number" name="vfd_count" value="{{ form_values.vfd_count }}" placeholder="0"></div>
+        <div class="field"><label>Misc. Points (manual)</label><input type="number" name="misc_points" value="{{ form_values.misc_points }}"></div>
+      </div>
+
+      <h2 style="margin-top:20px;">Controller / Panel Sizing</h2>
+      <div class="field-grid">
+        <div class="field"><label>Points per Controller</label><input type="number" name="points_per_controller" value="{{ form_values.points_per_controller }}"></div>
+        <div class="field"><label>Controllers per Panel</label><input type="number" name="controllers_per_panel" value="{{ form_values.controllers_per_panel }}"></div>
+      </div>
+
+      <h2 style="margin-top:20px;">Cost Assumptions (₹) — enter your actual project figures</h2>
+      <p class="panel-sub">No defaults provided — BMS costs vary too much by project size, brand, and scope to use a generic figure. Enter your own quotes/estimates below.</p>
+      <div class="field-grid">
+        <div class="field"><label>Cost per Point (wiring/labor)</label><input type="number" name="cost_per_point" value="{{ form_values.cost_per_point }}" placeholder="e.g. 1200" required></div>
+        <div class="field"><label>Cost per Controller</label><input type="number" name="cost_per_controller" value="{{ form_values.cost_per_controller }}" placeholder="e.g. 45000" required></div>
+        <div class="field"><label>Cost per Panel</label><input type="number" name="cost_per_panel" value="{{ form_values.cost_per_panel }}" placeholder="e.g. 25000" required></div>
+        <div class="field"><label>BMS Software/Workstation</label><input type="number" name="bms_software_cost" value="{{ form_values.bms_software_cost }}" placeholder="e.g. 200000" required></div>
+        <div class="field"><label>Engineering &amp; Commissioning (%)</label><input type="number" name="engineering_pct" value="{{ form_values.engineering_pct }}" placeholder="e.g. 15" required></div>
+      </div>
+
+      <button type="submit" class="btn">Calculate Cost Estimate</button>
+    </form>
+  </div>
+
+  {% if result %}
+  <div class="panel">
+    <span class="panel-corner tl"></span><span class="panel-corner tr"></span>
+    <span class="panel-corner bl"></span><span class="panel-corner br"></span>
+    <div class="result-headline">
+      <div class="cost">₹ {{ "{:,.0f}".format(result.total_project_cost) }}</div>
+      <div class="cost-label">Total Estimated Project Cost</div>
+    </div>
+
+    <table class="breakdown">
+      <tr class="section-head"><td colspan="2">Point Count Breakdown</td></tr>
+      {% for group, count in result.points_breakdown.items() %}
+      <tr><td>{{ group }}</td><td>{{ count }} points</td></tr>
+      {% endfor %}
+      <tr class="highlight"><td>Total I/O Points</td><td>{{ result.total_points }}</td></tr>
+
+      <tr class="section-head"><td colspan="2">Hardware Sizing</td></tr>
+      <tr><td>Points per controller</td><td>{{ result.points_per_controller }}</td></tr>
+      <tr><td>Controllers required</td><td>{{ result.controller_count }}</td></tr>
+      <tr><td>Controllers per panel</td><td>{{ result.controllers_per_panel }}</td></tr>
+      <tr><td>Panels required</td><td>{{ result.panel_count }}</td></tr>
+
+      <tr class="section-head"><td colspan="2">Cost Breakdown</td></tr>
+      <tr><td>Field wiring/labor ({{ result.total_points }} pts × ₹{{ "{:,.0f}".format(result.cost_per_point) }})</td><td>₹ {{ "{:,.0f}".format(result.field_wiring_cost) }}</td></tr>
+      <tr><td>Controllers ({{ result.controller_count }} × ₹{{ "{:,.0f}".format(result.cost_per_controller) }})</td><td>₹ {{ "{:,.0f}".format(result.controller_cost) }}</td></tr>
+      <tr><td>Panels ({{ result.panel_count }} × ₹{{ "{:,.0f}".format(result.cost_per_panel) }})</td><td>₹ {{ "{:,.0f}".format(result.panel_cost) }}</td></tr>
+      <tr class="highlight"><td>Hardware Subtotal</td><td>₹ {{ "{:,.0f}".format(result.hardware_subtotal) }}</td></tr>
+      <tr><td>BMS Software / Workstation</td><td>₹ {{ "{:,.0f}".format(result.bms_software_cost) }}</td></tr>
+      <tr><td>Subtotal</td><td>₹ {{ "{:,.0f}".format(result.subtotal_with_software) }}</td></tr>
+      <tr><td>Engineering &amp; Commissioning ({{ result.engineering_pct }}%)</td><td>₹ {{ "{:,.0f}".format(result.engineering_cost) }}</td></tr>
+      <tr class="highlight"><td>Total Project Cost</td><td>₹ {{ "{:,.0f}".format(result.total_project_cost) }}</td></tr>
+      <tr><td>Effective cost per point</td><td>₹ {{ "{:,.0f}".format(result.cost_per_point_overall) }}</td></tr>
+    </table>
+
+    <div class="disclaimer">
+      <strong>Budgetary estimate using your own cost assumptions.</strong> Point-count-per-equipment
+      figures are typical planning-stage estimates, not a substitute for a detailed points list. Unit
+      costs are whatever you entered above — this tool does not claim to know current market pricing.
+      Adjust the cost assumption fields to match your actual vendor quotes for an accurate estimate.
+    </div>
+  </div>
+  {% endif %}
+</div>
+</body>
+</html>
